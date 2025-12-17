@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kid Store Game</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 20px; }
+    .box { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    button { padding: 10px 12px; border-radius: 10px; border: 1px solid #ccc; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .item { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #eee; }
+    .item:last-child { border-bottom: none; }
+    .small { color: #666; font-size: 14px; }
+    #msg { min-height: 22px; }
+  </style>
+</head>
+<body>
+  <h1>Kid Store Game</h1>
+
+  <div class="box">
+    <div class="row">
+      <strong>Kid:</strong> <span id="name"></span>
+      <strong>Money:</strong> $<span id="money"></span>
+      <strong>Location:</strong> <span id="location"></span>
+    </div>
+    <p class="small">Goal: buy whatever you want. Earn money by doing chores.</p>
+    <div class="row">
+      <button id="goHome">Go Home</button>
+      <button id="goStore">Go To Store</button>
+      <button id="doChores">Do Chores (+$5)</button>
+    </div>
+  </div>
+
+  <div class="box" id="storeBox" style="display:none;">
+    <h2>Store</h2>
+    <div id="storeItems"></div>
+  </div>
+
+  <div class="box">
+    <h2>Inventory</h2>
+    <ul id="inventory"></ul>
+    <p class="small" id="invEmpty">Nothing yet. Go to the store and buy something.</p>
+  </div>
+
+  <div class="box">
+    <strong>Message:</strong>
+    <div id="msg"></div>
+  </div>
+
+  <script>
+    // --- Game State ---
+    const state = {
+      kidName: "Alex",
+      money: 10,
+      location: "Home",
+      inventory: []
+    };
+
+    const store = [
+      { name: "Candy", price: 3 },
+      { name: "Toy Car", price: 8 },
+      { name: "Soccer Ball", price: 12 },
+      { name: "Comic Book", price: 6 },
+      { name: "Mystery Box", price: 15 }
+    ];
+
+    // --- Helpers ---
+    const $ = (id) => document.getElementById(id);
+
+    function setMessage(text) {
+      $("msg").textContent = text;
+    }
+
+    function updateUI() {
+      $("name").textContent = state.kidName;
+      $("money").textContent = state.money;
+      $("location").textContent = state.location;
+
+      // Store visibility
+      $("storeBox").style.display = (state.location === "Store") ? "block" : "none";
+
+      // Inventory
+      const inv = $("inventory");
+      inv.innerHTML = "";
+      if (state.inventory.length === 0) {
+        $("invEmpty").style.display = "block";
+      } else {
+        $("invEmpty").style.display = "none";
+        state.inventory.forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = item;
+          inv.appendChild(li);
+        });
+      }
+
+      // Buttons
+      $("doChores").disabled = (state.location !== "Home");
+      $("goHome").disabled = (state.location === "Home");
+      $("goStore").disabled = (state.location === "Store");
+    }
+
+    function renderStore() {
+      const container = $("storeItems");
+      container.innerHTML = "";
+
+      store.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "item";
+
+        const left = document.createElement("div");
+        left.innerHTML = `<strong>${item.name}</strong> <span class="small">($${item.price})</span>`;
+
+        const btn = document.createElement("button");
+        btn.textContent = "Buy";
+        btn.onclick = () => buyItem(item);
+
+        // Disable buy if not enough money
+        btn.disabled = state.money < item.price;
+
+        row.appendChild(left);
+        row.appendChild(btn);
+        container.appendChild(row);
+      });
+    }
+
+    function goTo(location) {
+      state.location = location;
+      setMessage(location === "Store" ? "You entered the store." : "You are back home.");
+      updateUI();
+      if (state.location === "Store") renderStore();
+    }
+
+    function doChores() {
+      if (state.location !== "Home") return;
+      state.money += 5;
+      setMessage("You did chores and earned $5!");
+      updateUI();
+    }
+
+    function buyItem(item) {
+      if (state.location !== "Store") return;
+      if (state.money < item.price) {
+        setMessage("Not enough money!");
+        return;
+      }
+      state.money -= item.price;
+      state.inventory.push(item.name);
+      setMessage(`You bought: ${item.name} (-$${item.price})`);
+      updateUI();
+      renderStore(); // refresh buy buttons based on new money
+    }
+
+    // --- Wire up buttons ---
+    $("goHome").onclick = () => goTo("Home");
+    $("goStore").onclick = () => goTo("Store");
+    $("doChores").onclick = doChores;
+
+    // --- Start game ---
+    setMessage("Welcome! Start at home, do chores, then go to the store.");
+    updateUI();
+  </script>
+</body>
+</html>
